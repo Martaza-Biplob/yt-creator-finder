@@ -1,234 +1,226 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YouTube Creator Lead Finder</title>
+  <title>YouTube Channel Lead Checker</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Inter, system-ui, -apple-system, sans-serif;
-      background: #f6f8fb;
-      color: #111827;
-      padding: 20px;
-    }
-    .container { max-width: 1400px; margin: 0 auto; }
-    .top {
-      display: flex; flex-wrap: wrap; justify-content: space-between;
-      align-items: center; gap: 12px; margin-bottom: 16px;
-    }
-    .card {
-      background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
-      padding: 16px; margin-bottom: 16px;
-    }
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 12px; align-items: end;
-    }
-    label {
-      display: block; font-size: 12px; font-weight: 600;
-      color: #4b5563; margin-bottom: 5px;
-    }
-    input, select {
-      width: 100%; padding: 9px 10px; border: 1px solid #d1d5db;
-      border-radius: 8px; font-size: 14px; background: #fff;
-    }
-    .check-row {
-      display: flex; align-items: center; gap: 8px; padding-top: 8px;
-      font-size: 13px; color: #374151;
-    }
-    .check-row input { width: auto; }
-    button {
-      padding: 9px 14px; border-radius: 8px; border: 1px solid #d1d5db;
-      background: #fff; color: #111827; font-weight: 600; cursor: pointer;
-    }
-    button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
-    button.success { background: #059669; border-color: #059669; color: #fff; }
-    .table-wrap { overflow-x: auto; border: 1px solid #e5e7eb; border-radius: 10px; }
-    table { width: 100%; border-collapse: collapse; min-width: 1100px; font-size: 13px; }
-    th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; white-space: nowrap; }
-    th { background: #f9fafb; font-weight: 600; }
-    a { color: #2563eb; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .status { font-size: 13px; color: #4b5563; margin-bottom: 10px; }
+    body { font-family: system-ui, sans-serif; background: #0f1115; color: #eef2f6; margin: 0; padding: 24px; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    input, textarea { width: 100%; box-sizing: border-box; background: #181c24; color: #eef2f6; border: 1px solid #2b3240; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+    textarea { min-height: 150px; resize: vertical; }
+    button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #334155; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { margin: 10px 0 16px; font-size: 14px; color: #94a3b8; }
+    table { width: 100%; border-collapse: collapse; background: #151921; border-radius: 8px; overflow: hidden; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #242b38; text-align: left; vertical-align: top; }
+    th { background: #1e2430; position: sticky; top: 0; }
+    a { color: #60a5fa; text-decoration: none; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .ok { background: #14532d; color: #86efac; }
+    .mid { background: #713f12; color: #fde047; }
+    .low { background: #7f1d1d; color: #fca5a5; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="top">
-      <div>
-        <h2 style="margin:0;">YouTube Creator Lead Finder</h2>
-        <p style="margin:4px 0 0;color:#6b7280;font-size:14px;">Select Topic, Country & Subscribers to fetch channels via YouTube Data API.</p>
-      </div>
-      <div>
-        <button class="success" onclick="exportCSV()">Export CSV</button>
-      </div>
+  <div class="wrap">
+    <h2>YouTube Channel Checker & Email Finder</h2>
+
+    <div class="row">
+      <input id="apiKey" type="password" placeholder="YouTube Data API v3 Key পেস্ট করো" />
     </div>
 
-    <div class="card">
-      <div class="grid">
-        <div>
-          <label for="topic">Channel Topic</label>
-          <select id="topic" onchange="resetSearchOffset()">
-            <option value="lifestyle vlog">Lifestyle & Vlog</option>
-            <option value="travel vlog">Travel</option>
-            <option value="tech review">Tech</option>
-            <option value="fitness workout">Fitness</option>
-            <option value="gaming">Gaming</option>
-            <option value="beauty grwm">Beauty & GRWM</option>
-          </select>
-        </div>
-        <div>
-          <label for="country">Country</label>
-          <select id="country" onchange="resetSearchOffset()">
-            <option value="US">USA</option>
-            <option value="GB">UK</option>
-            <option value="CA">Canada</option>
-            <option value="AU">Australia</option>
-            <option value="">Any Country</option>
-          </select>
-        </div>
-        <div>
-          <label for="minSub">Min Subscribers</label>
-          <input type="number" id="minSub" value="100" />
-        </div>
-        <div>
-          <label for="maxSub">Max Subscribers</label>
-          <input type="number" id="maxSub" value="50000" />
-        </div>
-        <div>
-          <button class="primary" style="width:100%;" onclick="fetchLeads(false)">Find Channels</button>
-        </div>
-        <div>
-          <button style="width:100%;" onclick="fetchLeads(true)">Load More</button>
-        </div>
-      </div>
-      <div class="check-row">
-        <input type="checkbox" id="strictCountry" />
-        <label for="strictCountry" style="margin:0;font-weight:500;">Strict Country Match (only channels with country explicitly set to selected country)</label>
-      </div>
+    <textarea id="rawText" placeholder="YouTube থেকে কপি করা টেক্সট বা @handle লিস্ট এখানে পেস্ট করো..."></textarea>
+
+    <div class="row" style="margin-top: 12px;">
+      <button id="runBtn">Analyze Channels</button>
+      <button id="csvBtn" class="secondary" disabled>Export CSV</button>
     </div>
 
-    <div class="card">
-      <div class="status" id="statusText">Ready. Click "Find Channels" to search.</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Creator Name</th>
-              <th>Channel Link</th>
-              <th>Instagram Link</th>
-              <th>Email</th>
-              <th>TikTok</th>
-              <th>Followers</th>
-              <th>Subscribers</th>
-              <th>Last Video Date</th>
-            </tr>
-          </thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-    </div>
+    <div id="status" class="status">রেডি।</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Channel</th>
+          <th>Handle</th>
+          <th>Subs</th>
+          <th>Email (Desc / Videos)</th>
+          <th>Last Upload</th>
+          <th>Videos/Month</th>
+          <th>Consistency</th>
+          <th>Fallback</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
   </div>
 
   <script>
-    const WORKER_URL = "https://frosty-king-287a.martazabiplob.workers.dev/";
-    let currentLeads = [];
-    let searchOffset = 0;
+    const apiKeyEl = document.getElementById("apiKey");
+    const rawTextEl = document.getElementById("rawText");
+    const runBtn = document.getElementById("runBtn");
+    const csvBtn = document.getElementById("csvBtn");
+    const statusEl = document.getElementById("status");
+    const tbody = document.getElementById("tbody");
 
-    function resetSearchOffset() {
-      searchOffset = 0;
+    let lastRows = [];
+
+    function extractHandles(text) {
+      const matches = text.match(/@[A-Za-z0-9._-]{2,}/g) || [];
+      return [...new Set(matches.map(h => h.trim()))];
     }
 
-    function esc(s) {
-      return String(s || "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    function extractEmails(text) {
+      if (!text) return [];
+      const normalized = text
+        .replace(/\s*\[?\(?at\)?\]?\s*/gi, "@")
+        .replace(/\s*\[?\(?(dot|period)\)?\]?\s*/gi, ".");
+      const found = normalized.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
+      return [...new Set(found.map(e => e.toLowerCase()))];
     }
 
-    function linkHtml(u) {
-      if (!u) return "";
-      const href = u.startsWith("http") ? u : "https://" + u;
-      return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
+    function calcConsistency(dates) {
+      if (!dates.length) return { lastDate: "N/A", vpm: 0, label: "No data", cls: "low" };
+      const sorted = dates.map(d => new Date(d)).sort((a, b) => b - a);
+      const newest = sorted[0];
+      const oldest = sorted[sorted.length - 1];
+      const spanMonths = Math.max((newest - oldest) / (1000 * 60 * 60 * 24 * 30.44), 1);
+      const vpm = Number((sorted.length / spanMonths).toFixed(1));
+
+      let label = "Low", cls = "low";
+      if (vpm >= 4) { label = "Consistent"; cls = "ok"; }
+      else if (vpm >= 1.5) { label = "Moderate"; cls = "mid"; }
+
+      return {
+        lastDate: newest.toISOString().slice(0, 10),
+        vpm,
+        label,
+        cls
+      };
     }
 
-    function renderTable() {
-      const tbody = document.getElementById("tbody");
-      if (!currentLeads.length) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#6b7280;padding:18px;">No channels matched your filters.</td></tr>`;
-        return;
+    async function fetchChannelByHandle(handle, apiKey) {
+      const url = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&forHandle=${encodeURIComponent(handle.slice(1))}&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Channel API error (${res.status})`);
+      const data = await res.json();
+      return data.items?.[0] || null;
+    }
+
+    async function fetchRecentVideos(uploadsId, apiKey) {
+      const pUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(uploadsId)}&maxResults=12&key=${encodeURIComponent(apiKey)}`;
+      const pRes = await fetch(pUrl);
+      if (!pRes.ok) return { dates: [], videoEmails: [] };
+      const pData = await pRes.json();
+      const items = pData.items || [];
+      const dates = items.map(i => i.contentDetails?.videoPublishedAt).filter(Boolean);
+      const videoIds = items.map(i => i.contentDetails?.videoId).filter(Boolean).slice(0, 5);
+
+      let videoEmails = [];
+      if (videoIds.length) {
+        const vUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoIds.join(",")}&key=${encodeURIComponent(apiKey)}`;
+        const vRes = await fetch(vUrl);
+        if (vRes.ok) {
+          const vData = await vRes.json();
+          for (const v of (vData.items || [])) {
+            videoEmails.push(...extractEmails(v.snippet?.description || ""));
+          }
+        }
       }
+      return { dates, videoEmails: [...new Set(videoEmails)] };
+    }
 
-      tbody.innerHTML = currentLeads.map((r, i) => `
+    function renderTable(rows) {
+      tbody.innerHTML = rows.map((r, i) => `
         <tr>
           <td>${i + 1}</td>
-          <td><strong>${esc(r.creatorName)}</strong></td>
-          <td>${linkHtml(r.channelLink)}</td>
-          <td>${linkHtml(r.instagramLink)}</td>
-          <td>${esc(r.email)}</td>
-          <td>${esc(r.tiktok)}</td>
-          <td>${esc(r.followers)}</td>
-          <td>${esc(r.subscribers)}</td>
-          <td>${esc(r.lastVideoDate)}</td>
+          <td>${r.title}</td>
+          <td>${r.handle}</td>
+          <td>${r.subs}</td>
+          <td>${r.emails || "Not found"}</td>
+          <td>${r.lastDate}</td>
+          <td>${r.vpm}</td>
+          <td><span class="badge ${r.cls}">${r.consistency}</span></td>
+          <td><a href="https://www.youtube.com/${r.handle}/about" target="_blank" rel="noopener">About</a></td>
         </tr>
       `).join("");
     }
 
-    async function fetchLeads(append) {
-      const topic = document.getElementById("topic").value;
-      const country = document.getElementById("country").value;
-      const minSub = document.getElementById("minSub").value;
-      const maxSub = document.getElementById("maxSub").value;
-      const strictCountry = document.getElementById("strictCountry").checked ? "1" : "0";
-      const statusEl = document.getElementById("statusText");
-
-      if (!append) {
-        searchOffset = 0;
-        currentLeads = [];
-      } else {
-        searchOffset += 1;
+    function exportCSV(rows) {
+      const headers = ["Title", "Handle", "Subscribers", "Emails", "LastUpload", "VideosPerMonth", "Consistency", "AboutURL"];
+      const lines = [headers.join(",")];
+      for (const r of rows) {
+        const vals = [
+          r.title, r.handle, r.subs, r.emails, r.lastDate, r.vpm, r.consistency,
+          `https://www.youtube.com/${r.handle}/about`
+        ].map(v => `"${String(v ?? "").replaceAll('"', '""')}"`);
+        lines.push(vals.join(","));
       }
-
-      statusEl.textContent = "Fetching from YouTube API...";
-
-      try {
-        const qs = new URLSearchParams({ topic, country, minSub, maxSub, offset: String(searchOffset), strictCountry });
-        const res = await fetch(`${WORKER_URL}?${qs.toString()}`);
-        const data = await res.json();
-
-        if (!res.ok) {
-          statusEl.textContent = "Error: " + (data.error || "Failed to fetch");
-          return;
-        }
-
-        const existingUrls = new Set(currentLeads.map(x => x.channelLink));
-        const incoming = (data.leads || []).filter(x => !existingUrls.has(x.channelLink));
-
-        currentLeads = append ? currentLeads.concat(incoming) : incoming;
-        statusEl.textContent = `Showing ${currentLeads.length} unique matching channels.`;
-        renderTable();
-      } catch (e) {
-        statusEl.textContent = "Network error: " + e.message;
-      }
-    }
-
-    function exportCSV() {
-      if (!currentLeads.length) return alert("No leads to export.");
-      const headers = ["Creator Name", "Channel Link", "Instagram Link", "Email", "TikTok", "Followers", "Subscribers", "Last Video Date"];
-      const lines = [
-        headers.join(","),
-        ...currentLeads.map(r => [
-          r.creatorName, r.channelLink, r.instagramLink, r.email, r.tiktok, r.followers, r.subscribers, r.lastVideoDate
-        ].map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","))
-      ];
       const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "youtube_leads.csv";
       a.click();
     }
+
+    runBtn.addEventListener("click", async () => {
+      const apiKey = apiKeyEl.value.trim();
+      const handles = extractHandles(rawTextEl.value);
+
+      if (!apiKey) return alert("আগে YouTube Data API v3 Key দাও।");
+      if (!handles.length) return alert("টেক্সটে কোনো @handle পাওয়া যায়নি।");
+
+      runBtn.disabled = true;
+      csvBtn.disabled = true;
+      lastRows = [];
+      tbody.innerHTML = "";
+
+      for (let i = 0; i < handles.length; i++) {
+        const handle = handles[i];
+        statusEl.textContent = `Checking ${i + 1}/${handles.length}: ${handle}`;
+        try {
+          const ch = await fetchChannelByHandle(handle, apiKey);
+          if (!ch) {
+            lastRows.push({ title: "Not found", handle, subs: "-", emails: "", lastDate: "-", vpm: 0, consistency: "Error", cls: "low" });
+            continue;
+          }
+          const desc = ch.snippet?.description || "";
+          const descEmails = extractEmails(desc);
+          const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
+          const { dates, videoEmails } = uploadsId
+            ? await fetchRecentVideos(uploadsId, apiKey)
+            : { dates: [], videoEmails: [] };
+
+          const allEmails = [...new Set([...descEmails, ...videoEmails])];
+          const c = calcConsistency(dates);
+          const subsRaw = ch.statistics?.hiddenSubscriberCount ? "Hidden" : Number(ch.statistics?.subscriberCount || 0).toLocaleString();
+
+          lastRows.push({
+            title: ch.snippet?.title || handle,
+            handle,
+            subs: subsRaw,
+            emails: allEmails.join("; "),
+            lastDate: c.lastDate,
+            vpm: c.vpm,
+            consistency: c.label,
+            cls: c.cls
+          });
+        } catch (err) {
+          lastRows.push({ title: err.message, handle, subs: "-", emails: "", lastDate: "-", vpm: 0, consistency: "Error", cls: "low" });
+        }
+        renderTable(lastRows);
+      }
+
+      statusEl.textContent = `সম্পন্ন হয়েছে। মোট ${lastRows.length}টা চ্যানেল চেক করা হয়েছে।`;
+      runBtn.disabled = false;
+      csvBtn.disabled = lastRows.length === 0;
+    });
+
+    csvBtn.addEventListener("click", () => exportCSV(lastRows));
   </script>
 </body>
 </html>
