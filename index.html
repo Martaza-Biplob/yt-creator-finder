@@ -7,7 +7,7 @@
   <style>
     body { font-family: system-ui, sans-serif; background: #0f1115; color: #eef2f6; margin: 0; padding: 24px; }
     .wrap { max-width: 1100px; margin: 0 auto; }
-    .row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
     input, textarea { width: 100%; box-sizing: border-box; background: #181c24; color: #eef2f6; border: 1px solid #2b3240; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
     textarea { min-height: 150px; resize: vertical; }
     button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
@@ -22,13 +22,14 @@
     .ok { background: #14532d; color: #86efac; }
     .mid { background: #713f12; color: #fde047; }
     .low { background: #7f1d1d; color: #fca5a5; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h2>YouTube Channel Checker & Email Finder</h2>
 
-    <div class="row">
+    <div id="keyRow" class="row">
       <input id="apiKey" type="password" placeholder="YouTube Data API v3 Key পেস্ট করো" />
     </div>
 
@@ -37,6 +38,7 @@
     <div class="row" style="margin-top: 12px;">
       <button id="runBtn">Analyze Channels</button>
       <button id="csvBtn" class="secondary" disabled>Export CSV</button>
+      <button id="changeKeyBtn" class="secondary">Change API Key</button>
     </div>
 
     <div id="status" class="status">রেডি।</div>
@@ -60,7 +62,12 @@
   </div>
 
   <script>
+    const DEFAULT_API_KEY = "AIzaSyARTUya2zfmlAV1ubiVncDUMS_08FkkBHs";
+    const STORAGE_KEY = "yt_checker_api_key";
+
+    const keyRow = document.getElementById("keyRow");
     const apiKeyEl = document.getElementById("apiKey");
+    const changeKeyBtn = document.getElementById("changeKeyBtn");
     const rawTextEl = document.getElementById("rawText");
     const runBtn = document.getElementById("runBtn");
     const csvBtn = document.getElementById("csvBtn");
@@ -68,6 +75,31 @@
     const tbody = document.getElementById("tbody");
 
     let lastRows = [];
+
+    function getActiveKey() {
+      return (localStorage.getItem(STORAGE_KEY) || apiKeyEl.value || DEFAULT_API_KEY).trim();
+    }
+
+    function syncKeyUI() {
+      const saved = localStorage.getItem(STORAGE_KEY) || DEFAULT_API_KEY;
+      apiKeyEl.value = saved;
+      keyRow.classList.toggle("hidden", Boolean(saved));
+    }
+
+    changeKeyBtn.addEventListener("click", () => {
+      keyRow.classList.remove("hidden");
+      apiKeyEl.focus();
+    });
+
+    apiKeyEl.addEventListener("change", () => {
+      const val = apiKeyEl.value.trim();
+      if (val) {
+        localStorage.setItem(STORAGE_KEY, val);
+        keyRow.classList.add("hidden");
+      }
+    });
+
+    syncKeyUI();
 
     function extractHandles(text) {
       const matches = text.match(/@[A-Za-z0-9._-]{2,}/g) || [];
@@ -95,18 +127,16 @@
       if (vpm >= 4) { label = "Consistent"; cls = "ok"; }
       else if (vpm >= 1.5) { label = "Moderate"; cls = "mid"; }
 
-      return {
-        lastDate: newest.toISOString().slice(0, 10),
-        vpm,
-        label,
-        cls
-      };
+      return { lastDate: newest.toISOString().slice(0, 10), vpm, label, cls };
     }
 
     async function fetchChannelByHandle(handle, apiKey) {
       const url = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&forHandle=${encodeURIComponent(handle.slice(1))}&key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url);
-      if (!res.ok) throw new Error(`Channel API error (${res.status})`);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson?.error?.message || `Channel API error (${res.status})`);
+      }
       const data = await res.json();
       return data.items?.[0] || null;
     }
@@ -168,11 +198,14 @@
     }
 
     runBtn.addEventListener("click", async () => {
-      const apiKey = apiKeyEl.value.trim();
+      const apiKey = getActiveKey();
       const handles = extractHandles(rawTextEl.value);
 
-      if (!apiKey) return alert("আগে YouTube Data API v3 Key দাও।");
+      if (!apiKey) return alert("API Key পাওয়া যায়নি।");
       if (!handles.length) return alert("টেক্সটে কোনো @handle পাওয়া যায়নি।");
+
+      localStorage.setItem(STORAGE_KEY, apiKey);
+      keyRow.classList.add("hidden");
 
       runBtn.disabled = true;
       csvBtn.disabled = true;
