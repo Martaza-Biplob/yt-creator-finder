@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, sans-serif; background: #0f1115; color: #eef2f6; margin: 0; padding: 20px; }
-    .wrap { max-width: 1320px; margin: 0 auto; }
+    .wrap { max-width: 1380px; margin: 0 auto; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
     input, textarea, select { background: #181c24; color: #eef2f6; border: 1px solid #2b3240; border-radius: 8px; padding: 9px 12px; font-size: 13px; }
     textarea { width: 100%; min-height: 120px; resize: vertical; }
@@ -20,17 +20,20 @@
     .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #242b38; }
     table { width: 100%; border-collapse: collapse; background: #151921; font-size: 12.5px; }
     th, td { padding: 9px 11px; border-bottom: 1px solid #242b38; text-align: left; vertical-align: top; white-space: nowrap; }
-    th { background: #1e2430; position: sticky; top: 0; z-index: 1; cursor: pointer; user-select: none; }
-    td.wrap-col { white-space: normal; max-width: 240px; overflow-wrap: anywhere; }
+    th { background: #1e2430; position: sticky; top: 0; z-index: 1; user-select: none; }
+    td.wrap-col { white-space: normal; max-width: 240px; }
+    td.emails-col { white-space: nowrap; min-width: 260px; }
+    .email-chip { display: block; padding: 2px 6px; margin: 2px 0; border-radius: 6px; background: #1d2636; border: 1px solid #2f3d56; color: #93c5fd; cursor: pointer; font-size: 12px; }
+    .email-chip:hover { background: #2563eb; color: #fff; border-color: #3b82f6; }
+    .email-chip span.tag { color: #94a3b8; margin-right: 6px; font-weight: 600; }
+    .email-chip:hover span.tag { color: #dbeafe; }
     a { color: #60a5fa; text-decoration: none; }
     .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
     .ok { background: #14532d; color: #86efac; }
     .mid { background: #713f12; color: #fde047; }
     .low { background: #7f1d1d; color: #fca5a5; }
     .muted { background: #27303f; color: #cbd5e1; }
-    .hidden { display: none; }
     label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: #cbd5e1; cursor: pointer; }
-    .mini-btn { padding: 3px 7px; font-size: 11px; margin-left: 4px; border-radius: 6px; }
     .note-inp { width: 140px; padding: 5px 8px; font-size: 12px; }
   </style>
 </head>
@@ -38,11 +41,10 @@
   <div class="wrap">
     <h2>YouTube Channel Lead Checker Pro</h2>
 
-    <!-- একটাই মূল Search / Input Box -->
     <textarea id="masterInput" placeholder="এখানে 3টা জিনিসের যেকোনোটা পেস্ট করো:
 1) YouTube থেকে কপি করা টেক্সট / @handle লিস্ট
 2) Seed Channel URL বা @handle (পাশে Target Count দিয়ে 'Find Similar' চাপলে ~100টা কাছাকাছি চ্যানেল বের করবে)
-3) YouTube Data API v3 Key (প্রথমবার চাইলে 'Save as API Key' বা 'Change API Key' দিয়ে সেভ করো)"></textarea>
+3) YouTube Data API v3 Key (প্রথমবার 'Set Key from Box' দিয়ে সেভ করো)"></textarea>
 
     <div class="row" style="margin-top: 10px;">
       <button id="runBtn">Analyze Channels</button>
@@ -75,7 +77,7 @@
       <input id="minSubs" type="number" min="0" placeholder="Min Subs (e.g. 1000)" style="width:155px;" />
     </div>
 
-    <div id="status" class="status">রেডি। (API Key সেভ না থাকলে বক্সে Key পেস্ট করে "Set Key from Box" চাপো।)</div>
+    <div id="status" class="status">রেডি।</div>
 
     <div class="table-wrap">
       <table>
@@ -85,7 +87,6 @@
             <th>Channel</th>
             <th>Handle</th>
             <th>Subs</th>
-            <th>Emails</th>
             <th>Links</th>
             <th>Last Upload</th>
             <th>Days Ago</th>
@@ -93,6 +94,7 @@
             <th>Videos/Mo</th>
             <th>Consistency</th>
             <th>Note</th>
+            <th>Emails</th>
             <th>About</th>
           </tr>
         </thead>
@@ -131,6 +133,10 @@
 
     const BLOCKED_TLDS = new Set(["png","jpg","jpeg","webp","gif","svg","mp4","zip","pdf","html","js","css"]);
     const VALID_TLD_RE = /\.(com|org|net|co|io|tv|me|agency|media|studio|info|biz|uk|ca|au|in|de|fr|us)$/i;
+
+    function escapeAttr(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    }
 
     function getApiKey() {
       return (localStorage.getItem(STORAGE_KEY) || "").trim();
@@ -320,7 +326,7 @@
       if (!apiKey) return alert("আগে API Key সেভ করো বা বক্সে পেস্ট করো।");
       const target = Math.min(200, Math.max(10, Number(targetCountEl.value || 100)));
       similarBtn.disabled = true;
-      statusEl.textContent = `Similar ${target}টা চ্যানেল খোঁজা হচ্ছে (Search API quota লাগবে)...`;
+      statusEl.textContent = `Similar ${target}টা চ্যানেল খোঁজা হচ্ছে...`;
       try {
         const found = await findSimilarChannels(masterInput.value, target, apiKey);
         if (!found.length) {
@@ -341,14 +347,14 @@
       const filtered = allRows.filter(r => {
         if (!r) return false;
         if (hideErrorChk.checked && r.isError) return false;
-        if (onlyEmailChk.checked && !r.emails) return false;
+        if (onlyEmailChk.checked && !(r.emails && r.emails.length)) return false;
         if (st !== "all" && r.consistency !== st) return false;
         if (minSubs > 0 && (r.subsNum || 0) < minSubs) return false;
         return true;
       });
 
       const sortBy = sortByEl.value;
-      if (sortBy === "emailFirst") filtered.sort((a, b) => Number(Boolean(b.emails)) - Number(Boolean(a.emails)));
+      if (sortBy === "emailFirst") filtered.sort((a, b) => Number(Boolean(b.emails?.length)) - Number(Boolean(a.emails?.length)));
       else if (sortBy === "subsDesc") filtered.sort((a, b) => (b.subsNum || 0) - (a.subsNum || 0));
       else if (sortBy === "daysAsc") filtered.sort((a, b) => (a.daysAgo ?? 999999) - (b.daysAgo ?? 999999));
       return filtered;
@@ -357,32 +363,46 @@
     function renderTable() {
       const rows = getFilteredRows();
       tbody.innerHTML = rows.map((r, i) => {
-        const noteVal = (notesMap[r.handle] || "").replace(/"/g, "&quot;");
-        const copyBtn = r.emails ? `<button class="mini-btn secondary" onclick="copyOneEmail('${r.emails.split("; ")[0]}')">Copy</button>` : "";
+        const noteVal = escapeAttr(notesMap[r.handle] || "");
+        const emailsList = Array.isArray(r.emails) ? r.emails : [];
+        const emailsHtml = emailsList.length
+          ? emailsList.map((e, idx) =>
+              `<div class="email-chip" data-email="${escapeAttr(e)}" title="Click to copy"><span class="tag">email ${idx + 1}</span>${escapeAttr(e)}</div>`
+            ).join("")
+          : "Not found";
+
+        const linksHtml = r.links?.length
+          ? r.links.map(u => `<a href="${escapeAttr(u)}" target="_blank" rel="noopener">Link</a>`).join(" ")
+          : "-";
+
         return `
           <tr>
             <td>${i + 1}</td>
-            <td class="wrap-col">${r.title}</td>
-            <td>${r.handle}</td>
-            <td>${r.subsText}</td>
-            <td class="wrap-col">${r.emails ? r.emails + copyBtn : "Not found"}</td>
-            <td class="wrap-col">${r.links ? r.links.split("; ").map(u => `<a href="${u}" target="_blank" rel="noopener">Link</a>`).join(" ") : "-"}</td>
-            <td>${r.lastDate}</td>
+            <td class="wrap-col">${escapeAttr(r.title)}</td>
+            <td>${escapeAttr(r.handle)}</td>
+            <td>${escapeAttr(r.subsText)}</td>
+            <td class="wrap-col">${linksHtml}</td>
+            <td>${escapeAttr(r.lastDate)}</td>
             <td>${r.daysAgo ?? "-"}</td>
             <td>${r.medGap ?? "-"}</td>
             <td>${r.vpm}</td>
             <td><span class="badge ${r.cls}">${r.consistency}</span></td>
-            <td><input class="note-inp" value="${noteVal}" placeholder="Status/Note" onchange="saveNote('${r.handle}', this.value)" /></td>
-            <td><a href="https://www.youtube.com/${r.handle}/about" target="_blank" rel="noopener">About</a></td>
+            <td><input class="note-inp" value="${noteVal}" placeholder="Status/Note" onchange="saveNote('${escapeAttr(r.handle)}', this.value)" /></td>
+            <td class="emails-col">${emailsHtml}</td>
+            <td><a href="https://www.youtube.com/${escapeAttr(r.handle)}/about" target="_blank" rel="noopener">About</a></td>
           </tr>
         `;
       }).join("");
     }
 
-    window.copyOneEmail = async (email) => {
+    tbody.addEventListener("click", async (e) => {
+      const chip = e.target.closest(".email-chip");
+      if (!chip) return;
+      const email = chip.dataset.email;
+      if (!email) return;
       await navigator.clipboard.writeText(email);
       statusEl.textContent = `Copied: ${email}`;
-    };
+    });
 
     window.saveNote = (handle, val) => {
       notesMap[handle] = val;
@@ -390,11 +410,14 @@
     };
 
     function exportCSV(rows) {
-      const headers = ["Title","Handle","Subscribers","Emails","Links","LastUpload","DaysAgo","MedianGapDays","VideosPerMonth","Consistency","Note","AboutURL"];
+      const headers = ["Title","Handle","Subscribers","LastUpload","DaysAgo","MedianGapDays","VideosPerMonth","Consistency","Note","Emails","Links","AboutURL"];
       const lines = [headers.join(",")];
       for (const r of rows) {
-        const vals = [r.title,r.handle,r.subsNum ?? r.subsText,r.emails,r.links,r.lastDate,r.daysAgo ?? "",r.medGap ?? "",r.vpm,r.consistency,notesMap[r.handle] || "",`https://www.youtube.com/${r.handle}/about`]
-          .map(v => `"${String(v ?? "").replaceAll('"', '""')}"`);
+        const vals = [
+          r.title, r.handle, r.subsNum ?? r.subsText, r.lastDate, r.daysAgo ?? "", r.medGap ?? "",
+          r.vpm, r.consistency, notesMap[r.handle] || "", (r.emails || []).join(" | "),
+          (r.links || []).join(" | "), `https://www.youtube.com/${r.handle}/about`
+        ].map(v => `"${String(v ?? "").replaceAll('"', '""')}"`);
         lines.push(vals.join(","));
       }
       const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -417,13 +440,13 @@
     [onlyEmailChk, hideErrorChk, statusFilter, sortByEl, minSubsEl].forEach(el => el.addEventListener("input", renderTable));
 
     copyEmailsBtn.addEventListener("click", async () => {
-      const emails = [...new Set(getFilteredRows().flatMap(r => r.emails ? r.emails.split("; ") : []))];
+      const emails = [...new Set(getFilteredRows().flatMap(r => r.emails || []))];
       await navigator.clipboard.writeText(emails.join("\n"));
       statusEl.textContent = `${emails.length}টা ইমেইল কপি হয়েছে।`;
     });
 
     copyAboutBtn.addEventListener("click", async () => {
-      const links = getFilteredRows().filter(r => !r.emails && !r.isError).map(r => `https://www.youtube.com/${r.handle}/about`);
+      const links = getFilteredRows().filter(r => !(r.emails && r.emails.length) && !r.isError).map(r => `https://www.youtube.com/${r.handle}/about`);
       await navigator.clipboard.writeText(links.join("\n"));
       statusEl.textContent = `${links.length}টা About লিংক কপি হয়েছে।`;
     });
@@ -458,12 +481,12 @@
           try {
             const ch = await fetchChannel({ type: "handle", value: handle }, apiKey);
             if (!ch) {
-              allRows[current] = { title: "Not found", handle, subsText: "-", subsNum: 0, emails: "", links: "", lastDate: "-", daysAgo: null, medGap: null, vpm: 0, consistency: "Low", cls: "low", isError: true };
+              allRows[current] = { title: "Not found", handle, subsText: "-", subsNum: 0, emails: [], links: [], lastDate: "-", daysAgo: null, medGap: null, vpm: 0, consistency: "Low", cls: "low", isError: true };
             } else {
               const desc = ch.snippet?.description || "";
               const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
               const { dates, videoEmails, videoLinks } = uploadsId ? await fetchVideos(uploadsId, apiKey) : { dates: [], videoEmails: [], videoLinks: [] };
-              const emails = [...new Set([...extractEmails(desc), ...videoEmails, ...extractEmails(raw)])];
+              const emails = [...new Set([...extractEmails(desc), ...videoEmails])];
               const links = [...new Set([...extractLinks(desc), ...videoLinks])];
               const c = calcConsistency(dates);
               const hidden = ch.statistics?.hiddenSubscriberCount;
@@ -474,8 +497,8 @@
                 handle,
                 subsNum,
                 subsText: hidden ? "Hidden" : subsNum.toLocaleString(),
-                emails: emails.join("; "),
-                links: links.join("; "),
+                emails,
+                links,
                 lastDate: c.lastDate,
                 daysAgo: c.daysAgo,
                 medGap: c.medGap,
@@ -486,7 +509,7 @@
               };
             }
           } catch (e) {
-            allRows[current] = { title: e.message, handle, subsText: "-", subsNum: 0, emails: "", links: "", lastDate: "-", daysAgo: null, medGap: null, vpm: 0, consistency: "Low", cls: "low", isError: true };
+            allRows[current] = { title: e.message, handle, subsText: "-", subsNum: 0, emails: [], links: [], lastDate: "-", daysAgo: null, medGap: null, vpm: 0, consistency: "Low", cls: "low", isError: true };
           }
           renderTable();
         }
@@ -499,7 +522,7 @@
       runBtn.disabled = false;
       const hasData = allRows.length > 0;
       csvBtn.disabled = copyEmailsBtn.disabled = copyAboutBtn.disabled = !hasData;
-      const emailCount = allRows.filter(r => r.emails).length;
+      const emailCount = allRows.filter(r => r.emails && r.emails.length).length;
       statusEl.textContent = `সম্পন্ন: ${allRows.length} চ্যানেল (Dupes removed: ${removed}, Email found: ${emailCount})।`;
     });
   </script>
