@@ -7,21 +7,21 @@
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, sans-serif; background: #0f1115; color: #eef2f6; margin: 0; padding: 20px; }
-    .wrap { max-width: 1280px; margin: 0 auto; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+    .wrap { max-width: 1320px; margin: 0 auto; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
     input, textarea, select { background: #181c24; color: #eef2f6; border: 1px solid #2b3240; border-radius: 8px; padding: 9px 12px; font-size: 13px; }
-    input[type="password"], input[type="number"] { width: auto; }
-    textarea { width: 100%; min-height: 130px; resize: vertical; }
+    textarea { width: 100%; min-height: 120px; resize: vertical; }
     button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
     button.secondary { background: #334155; }
     button.warn { background: #b45309; }
+    button.teal { background: #0f766e; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .status { margin: 8px 0 14px; font-size: 13px; color: #94a3b8; }
+    .status { margin: 8px 0 12px; font-size: 13px; color: #94a3b8; }
     .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #242b38; }
     table { width: 100%; border-collapse: collapse; background: #151921; font-size: 12.5px; }
     th, td { padding: 9px 11px; border-bottom: 1px solid #242b38; text-align: left; vertical-align: top; white-space: nowrap; }
-    th { background: #1e2430; position: sticky; top: 0; z-index: 1; }
-    td.wrap-col { white-space: normal; max-width: 240px; word-break: break-word; }
+    th { background: #1e2430; position: sticky; top: 0; z-index: 1; cursor: pointer; user-select: none; }
+    td.wrap-col { white-space: normal; max-width: 240px; overflow-wrap: anywhere; }
     a { color: #60a5fa; text-decoration: none; }
     .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-block; }
     .ok { background: #14532d; color: #86efac; }
@@ -30,25 +30,30 @@
     .muted { background: #27303f; color: #cbd5e1; }
     .hidden { display: none; }
     label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: #cbd5e1; cursor: pointer; }
+    .mini-btn { padding: 3px 7px; font-size: 11px; margin-left: 4px; border-radius: 6px; }
+    .note-inp { width: 140px; padding: 5px 8px; font-size: 12px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h2>YouTube Channel Lead Checker Pro</h2>
 
-    <div id="keyRow" class="row">
-      <input id="apiKey" type="password" style="flex:1;min-width:260px;" placeholder="YouTube Data API v3 Key পেস্ট করো" />
-    </div>
-
-    <textarea id="rawText" placeholder="YouTube থেকে কপি করা টেক্সট বা @handle লিস্ট এখানে পেস্ট করো..."></textarea>
+    <!-- একটাই মূল Search / Input Box -->
+    <textarea id="masterInput" placeholder="এখানে 3টা জিনিসের যেকোনোটা পেস্ট করো:
+1) YouTube থেকে কপি করা টেক্সট / @handle লিস্ট
+2) Seed Channel URL বা @handle (পাশে Target Count দিয়ে 'Find Similar' চাপলে ~100টা কাছাকাছি চ্যানেল বের করবে)
+3) YouTube Data API v3 Key (প্রথমবার চাইলে 'Save as API Key' বা 'Change API Key' দিয়ে সেভ করো)"></textarea>
 
     <div class="row" style="margin-top: 10px;">
       <button id="runBtn">Analyze Channels</button>
+      <button id="similarBtn" class="teal">Find Similar (~100)</button>
+      <input id="targetCount" type="number" min="10" max="200" value="100" title="Target similar channels" style="width:92px;" />
       <button id="pauseBtn" class="warn" disabled>Pause</button>
       <button id="csvBtn" class="secondary" disabled>Export CSV</button>
       <button id="copyEmailsBtn" class="secondary" disabled>Copy Emails</button>
-      <button id="copyAboutBtn" class="secondary" disabled>Copy Missing About Links</button>
-      <button id="changeKeyBtn" class="secondary">Change API Key</button>
+      <button id="copyAboutBtn" class="secondary" disabled>Copy Missing About</button>
+      <button id="saveKeyBtn" class="secondary">Set Key from Box</button>
+      <button id="clearKeyBtn" class="secondary">Reset Key</button>
     </div>
 
     <div class="row">
@@ -56,15 +61,21 @@
       <label class="chk"><input type="checkbox" id="hideErrorChk" /> Hide Errors</label>
       <select id="statusFilter">
         <option value="all">All Consistency</option>
-        <option value="Active">Active/Consistent</option>
+        <option value="Active">Active</option>
         <option value="Moderate">Moderate</option>
         <option value="Dormant">Dormant (&gt;30d)</option>
         <option value="Low">Low</option>
       </select>
-      <input id="minSubs" type="number" min="0" placeholder="Min Subs (e.g. 1000)" style="width:150px;" />
+      <select id="sortBy">
+        <option value="default">Sort: Default</option>
+        <option value="emailFirst">Sort: Email First</option>
+        <option value="subsDesc">Sort: Subs (High → Low)</option>
+        <option value="daysAsc">Sort: Recent Upload</option>
+      </select>
+      <input id="minSubs" type="number" min="0" placeholder="Min Subs (e.g. 1000)" style="width:155px;" />
     </div>
 
-    <div id="status" class="status">রেডি।</div>
+    <div id="status" class="status">রেডি। (API Key সেভ না থাকলে বক্সে Key পেস্ট করে "Set Key from Box" চাপো।)</div>
 
     <div class="table-wrap">
       <table>
@@ -75,12 +86,13 @@
             <th>Handle</th>
             <th>Subs</th>
             <th>Emails</th>
-            <th>Links (Web/Bio)</th>
+            <th>Links</th>
             <th>Last Upload</th>
             <th>Days Ago</th>
             <th>Med Gap</th>
             <th>Videos/Mo</th>
             <th>Consistency</th>
+            <th>Note</th>
             <th>About</th>
           </tr>
         </thead>
@@ -90,21 +102,24 @@
   </div>
 
   <script>
-    const DEFAULT_API_KEY = ""; // চাইলে এখানে key বসাতে পারো (public site-এ HTTP referrer restriction দিও)
     const STORAGE_KEY = "yt_checker_api_key";
+    const NOTES_KEY = "yt_checker_notes_v1";
 
-    const keyRow = document.getElementById("keyRow");
-    const apiKeyEl = document.getElementById("apiKey");
-    const changeKeyBtn = document.getElementById("changeKeyBtn");
-    const rawTextEl = document.getElementById("rawText");
+    const masterInput = document.getElementById("masterInput");
     const runBtn = document.getElementById("runBtn");
+    const similarBtn = document.getElementById("similarBtn");
+    const targetCountEl = document.getElementById("targetCount");
     const pauseBtn = document.getElementById("pauseBtn");
     const csvBtn = document.getElementById("csvBtn");
     const copyEmailsBtn = document.getElementById("copyEmailsBtn");
     const copyAboutBtn = document.getElementById("copyAboutBtn");
+    const saveKeyBtn = document.getElementById("saveKeyBtn");
+    const clearKeyBtn = document.getElementById("clearKeyBtn");
+
     const onlyEmailChk = document.getElementById("onlyEmailChk");
     const hideErrorChk = document.getElementById("hideErrorChk");
     const statusFilter = document.getElementById("statusFilter");
+    const sortByEl = document.getElementById("sortBy");
     const minSubsEl = document.getElementById("minSubs");
     const statusEl = document.getElementById("status");
     const tbody = document.getElementById("tbody");
@@ -112,23 +127,34 @@
     let allRows = [];
     let isPaused = false;
     let isRunning = false;
+    let notesMap = JSON.parse(localStorage.getItem(NOTES_KEY) || "{}");
 
-    function getActiveKey() {
-      return (localStorage.getItem(STORAGE_KEY) || apiKeyEl.value || DEFAULT_API_KEY).trim();
+    const BLOCKED_TLDS = new Set(["png","jpg","jpeg","webp","gif","svg","mp4","zip","pdf","html","js","css"]);
+    const VALID_TLD_RE = /\.(com|org|net|co|io|tv|me|agency|media|studio|info|biz|uk|ca|au|in|de|fr|us)$/i;
+
+    function getApiKey() {
+      return (localStorage.getItem(STORAGE_KEY) || "").trim();
     }
 
-    function syncKeyUI() {
-      const saved = localStorage.getItem(STORAGE_KEY) || DEFAULT_API_KEY;
-      apiKeyEl.value = saved;
-      keyRow.classList.toggle("hidden", Boolean(saved));
+    function maybeExtractApiKeyFromBox() {
+      const m = masterInput.value.match(/AIza[0-9A-Za-z\-_]{20,}/);
+      if (m) {
+        localStorage.setItem(STORAGE_KEY, m[0]);
+        return m[0];
+      }
+      return getApiKey();
     }
 
-    changeKeyBtn.addEventListener("click", () => { keyRow.classList.remove("hidden"); apiKeyEl.focus(); });
-    apiKeyEl.addEventListener("change", () => {
-      const v = apiKeyEl.value.trim();
-      if (v) { localStorage.setItem(STORAGE_KEY, v); keyRow.classList.add("hidden"); }
+    saveKeyBtn.addEventListener("click", () => {
+      const key = maybeExtractApiKeyFromBox();
+      if (!key) return alert("বক্সে কোনো valid YouTube API Key (AIza...) পাওয়া যায়নি।");
+      statusEl.textContent = "API Key সেভ হয়েছে।";
     });
-    syncKeyUI();
+
+    clearKeyBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      statusEl.textContent = "Saved API Key মুছে ফেলা হয়েছে।";
+    });
 
     function extractHandles(text) {
       const matches = text.match(/@[A-Za-z0-9._-]{2,}/g) || [];
@@ -136,20 +162,34 @@
       return { unique, removed: matches.length - unique.length };
     }
 
+    function extractSeedHandleOrId(text) {
+      const handleMatch = text.match(/@[A-Za-z0-9._-]{2,}/);
+      if (handleMatch) return { type: "handle", value: handleMatch[0] };
+      const chMatch = text.match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]{10,})/);
+      if (chMatch) return { type: "id", value: chMatch[1] };
+      return null;
+    }
+
     function extractEmails(text) {
       if (!text) return [];
-      const norm = text
+      const withoutUrls = text.replace(/https?:\/\/[^\s)>\]"']+|www\.[^\s)>\]"']+/gi, " ");
+      const norm = withoutUrls
         .replace(/\s*\[?\(?at\)?\]?\s*/gi, "@")
         .replace(/\s*\[?\(?(dot|period)\)?\]?\s*/gi, ".");
-      const found = norm.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
-      return [...new Set(found.map(e => e.toLowerCase()))];
+      const raw = norm.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
+      const clean = raw
+        .map(e => e.toLowerCase().replace(/^[._-]+|[._-]+$/g, ""))
+        .filter(e => {
+          const ext = e.split(".").pop();
+          return !BLOCKED_TLDS.has(ext) && VALID_TLD_RE.test(e) && !e.includes("example.com");
+        });
+      return [...new Set(clean)];
     }
 
     function extractLinks(text) {
       if (!text) return [];
       const urls = text.match(/https?:\/\/[^\s)>\]"']+/gi) || [];
-      const filtered = urls.filter(u => !/youtube\.com|youtu\.be|google\.com/i.test(u));
-      return [...new Set(filtered)].slice(0, 3);
+      return [...new Set(urls.filter(u => !/youtube\.com|youtu\.be|google\.com/i.test(u)))].slice(0, 3);
     }
 
     function median(arr) {
@@ -167,9 +207,7 @@
       const daysAgo = Math.max(0, Math.round((Date.now() - newest.getTime()) / 86400000));
 
       const gaps = [];
-      for (let i = 0; i < sorted.length - 1; i++) {
-        gaps.push((sorted[i] - sorted[i + 1]) / 86400000);
-      }
+      for (let i = 0; i < sorted.length - 1; i++) gaps.push((sorted[i] - sorted[i + 1]) / 86400000);
       const medGap = gaps.length ? Number(median(gaps).toFixed(1)) : null;
 
       const spanDays = Math.max((newest - oldest) / 86400000, 7);
@@ -183,8 +221,11 @@
       return { lastDate: newest.toISOString().slice(0, 10), daysAgo, medGap, vpm, label, cls };
     }
 
-    async function fetchChannel(handle, apiKey) {
-      const url = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&forHandle=${encodeURIComponent(handle.slice(1))}&key=${encodeURIComponent(apiKey)}`;
+    async function fetchChannel(seed, apiKey) {
+      const param = seed.type === "id"
+        ? `id=${encodeURIComponent(seed.value)}`
+        : `forHandle=${encodeURIComponent(seed.value.replace(/^@/, ""))}`;
+      const url = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&${param}&key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -197,13 +238,13 @@
     async function fetchVideos(uploadsId, apiKey) {
       const pUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(uploadsId)}&maxResults=20&key=${encodeURIComponent(apiKey)}`;
       const pRes = await fetch(pUrl);
-      if (!pRes.ok) return { dates: [], videoEmails: [], videoLinks: [] };
+      if (!pRes.ok) return { dates: [], videoEmails: [], videoLinks: [], titles: [] };
       const pData = await pRes.json();
       const items = pData.items || [];
       const dates = items.map(i => i.contentDetails?.videoPublishedAt).filter(Boolean);
       const ids = items.map(i => i.contentDetails?.videoId).filter(Boolean).slice(0, 5);
 
-      const videoEmails = [], videoLinks = [];
+      const videoEmails = [], videoLinks = [], titles = [];
       if (ids.length) {
         const vUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${ids.join(",")}&key=${encodeURIComponent(apiKey)}`;
         const vRes = await fetch(vUrl);
@@ -211,51 +252,148 @@
           const vData = await vRes.json();
           for (const v of (vData.items || [])) {
             const d = v.snippet?.description || "";
+            if (v.snippet?.title) titles.push(v.snippet.title);
             videoEmails.push(...extractEmails(d));
             videoLinks.push(...extractLinks(d));
           }
         }
       }
-      return { dates, videoEmails: [...new Set(videoEmails)], videoLinks: [...new Set(videoLinks)] };
+      return { dates, videoEmails: [...new Set(videoEmails)], videoLinks: [...new Set(videoLinks)], titles };
     }
+
+    async function findSimilarChannels(seedText, targetCount, apiKey) {
+      const seed = extractSeedHandleOrId(seedText);
+      if (!seed) throw new Error("বক্সে কোনো Seed Channel URL বা @handle দাও।");
+
+      const ch = await fetchChannel(seed, apiKey);
+      if (!ch) throw new Error("Seed channel পাওয়া যায়নি।");
+
+      const title = ch.snippet?.title || "";
+      const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
+      const { titles } = uploadsId ? await fetchVideos(uploadsId, apiKey) : { titles: [] };
+
+      const queries = [
+        title,
+        `${title} vlog`,
+        titles[0] || `${title} travel`,
+        `${title.split(" ").slice(0, 2).join(" ")} channel`
+      ].map(q => q.trim()).filter(Boolean);
+
+      const channelIds = new Set();
+      for (const q of queries) {
+        if (channelIds.size >= targetCount) break;
+        let pageToken = "";
+        for (let p = 0; p < 2 && channelIds.size < targetCount; p++) {
+          const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=50&q=${encodeURIComponent(q)}${pageToken ? `&pageToken=${pageToken}` : ""}&key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(url);
+          if (!res.ok) break;
+          const data = await res.json();
+          for (const item of (data.items || [])) {
+            const cid = item.snippet?.channelId || item.id?.channelId;
+            if (cid && cid !== ch.id) channelIds.add(cid);
+            if (channelIds.size >= targetCount) break;
+          }
+          pageToken = data.nextPageToken || "";
+          if (!pageToken) break;
+        }
+      }
+
+      const idsArr = [...channelIds].slice(0, targetCount);
+      const handles = [];
+      for (let i = 0; i < idsArr.length; i += 50) {
+        const chunk = idsArr.slice(i, i + 50);
+        const url = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${chunk.join(",")}&key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          for (const item of (data.items || [])) {
+            const h = item.snippet?.customUrl;
+            if (h) handles.push(h.startsWith("@") ? h : `@${h}`);
+          }
+        }
+      }
+      return [...new Set(handles)];
+    }
+
+    similarBtn.addEventListener("click", async () => {
+      const apiKey = maybeExtractApiKeyFromBox();
+      if (!apiKey) return alert("আগে API Key সেভ করো বা বক্সে পেস্ট করো।");
+      const target = Math.min(200, Math.max(10, Number(targetCountEl.value || 100)));
+      similarBtn.disabled = true;
+      statusEl.textContent = `Similar ${target}টা চ্যানেল খোঁজা হচ্ছে (Search API quota লাগবে)...`;
+      try {
+        const found = await findSimilarChannels(masterInput.value, target, apiKey);
+        if (!found.length) {
+          statusEl.textContent = "কোনো similar @handle পাওয়া যায়নি।";
+        } else {
+          masterInput.value = found.join("\n");
+          statusEl.textContent = `${found.length}টা similar চ্যানেল বক্সে বসানো হয়েছে। এবার "Analyze Channels" চাপো।`;
+        }
+      } catch (e) {
+        statusEl.textContent = `Error: ${e.message}`;
+      }
+      similarBtn.disabled = false;
+    });
 
     function getFilteredRows() {
       const minSubs = Number(minSubsEl.value || 0);
       const st = statusFilter.value;
-      return allRows.filter(r => {
+      const filtered = allRows.filter(r => {
+        if (!r) return false;
         if (hideErrorChk.checked && r.isError) return false;
         if (onlyEmailChk.checked && !r.emails) return false;
         if (st !== "all" && r.consistency !== st) return false;
         if (minSubs > 0 && (r.subsNum || 0) < minSubs) return false;
         return true;
       });
+
+      const sortBy = sortByEl.value;
+      if (sortBy === "emailFirst") filtered.sort((a, b) => Number(Boolean(b.emails)) - Number(Boolean(a.emails)));
+      else if (sortBy === "subsDesc") filtered.sort((a, b) => (b.subsNum || 0) - (a.subsNum || 0));
+      else if (sortBy === "daysAsc") filtered.sort((a, b) => (a.daysAgo ?? 999999) - (b.daysAgo ?? 999999));
+      return filtered;
     }
 
     function renderTable() {
       const rows = getFilteredRows();
-      tbody.innerHTML = rows.map((r, i) => `
-        <tr>
-          <td>${i + 1}</td>
-          <td class="wrap-col">${r.title}</td>
-          <td>${r.handle}</td>
-          <td>${r.subsText}</td>
-          <td class="wrap-col">${r.emails || "Not found"}</td>
-          <td class="wrap-col">${r.links ? r.links.split("; ").map(u => `<a href="${u}" target="_blank" rel="noopener">Link</a>`).join(" ") : "-"}</td>
-          <td>${r.lastDate}</td>
-          <td>${r.daysAgo ?? "-"}</td>
-          <td>${r.medGap ?? "-"}</td>
-          <td>${r.vpm}</td>
-          <td><span class="badge ${r.cls}">${r.consistency}</span></td>
-          <td><a href="https://www.youtube.com/${r.handle}/about" target="_blank" rel="noopener">About</a></td>
-        </tr>
-      `).join("");
+      tbody.innerHTML = rows.map((r, i) => {
+        const noteVal = (notesMap[r.handle] || "").replace(/"/g, "&quot;");
+        const copyBtn = r.emails ? `<button class="mini-btn secondary" onclick="copyOneEmail('${r.emails.split("; ")[0]}')">Copy</button>` : "";
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td class="wrap-col">${r.title}</td>
+            <td>${r.handle}</td>
+            <td>${r.subsText}</td>
+            <td class="wrap-col">${r.emails ? r.emails + copyBtn : "Not found"}</td>
+            <td class="wrap-col">${r.links ? r.links.split("; ").map(u => `<a href="${u}" target="_blank" rel="noopener">Link</a>`).join(" ") : "-"}</td>
+            <td>${r.lastDate}</td>
+            <td>${r.daysAgo ?? "-"}</td>
+            <td>${r.medGap ?? "-"}</td>
+            <td>${r.vpm}</td>
+            <td><span class="badge ${r.cls}">${r.consistency}</span></td>
+            <td><input class="note-inp" value="${noteVal}" placeholder="Status/Note" onchange="saveNote('${r.handle}', this.value)" /></td>
+            <td><a href="https://www.youtube.com/${r.handle}/about" target="_blank" rel="noopener">About</a></td>
+          </tr>
+        `;
+      }).join("");
     }
 
+    window.copyOneEmail = async (email) => {
+      await navigator.clipboard.writeText(email);
+      statusEl.textContent = `Copied: ${email}`;
+    };
+
+    window.saveNote = (handle, val) => {
+      notesMap[handle] = val;
+      localStorage.setItem(NOTES_KEY, JSON.stringify(notesMap));
+    };
+
     function exportCSV(rows) {
-      const headers = ["Title","Handle","Subscribers","Emails","Links","LastUpload","DaysAgo","MedianGapDays","VideosPerMonth","Consistency","AboutURL"];
+      const headers = ["Title","Handle","Subscribers","Emails","Links","LastUpload","DaysAgo","MedianGapDays","VideosPerMonth","Consistency","Note","AboutURL"];
       const lines = [headers.join(",")];
       for (const r of rows) {
-        const vals = [r.title,r.handle,r.subsNum ?? r.subsText,r.emails,r.links,r.lastDate,r.daysAgo ?? "",r.medGap ?? "",r.vpm,r.consistency,`https://www.youtube.com/${r.handle}/about`]
+        const vals = [r.title,r.handle,r.subsNum ?? r.subsText,r.emails,r.links,r.lastDate,r.daysAgo ?? "",r.medGap ?? "",r.vpm,r.consistency,notesMap[r.handle] || "",`https://www.youtube.com/${r.handle}/about`]
           .map(v => `"${String(v ?? "").replaceAll('"', '""')}"`);
         lines.push(vals.join(","));
       }
@@ -267,9 +405,7 @@
     }
 
     async function waitIfPaused() {
-      while (isPaused && isRunning) {
-        await new Promise(r => setTimeout(r, 250));
-      }
+      while (isPaused && isRunning) await new Promise(r => setTimeout(r, 250));
     }
 
     pauseBtn.addEventListener("click", () => {
@@ -278,7 +414,7 @@
       statusEl.textContent = isPaused ? "Paused..." : "Resuming...";
     });
 
-    [onlyEmailChk, hideErrorChk, statusFilter, minSubsEl].forEach(el => el.addEventListener("input", renderTable));
+    [onlyEmailChk, hideErrorChk, statusFilter, sortByEl, minSubsEl].forEach(el => el.addEventListener("input", renderTable));
 
     copyEmailsBtn.addEventListener("click", async () => {
       const emails = [...new Set(getFilteredRows().flatMap(r => r.emails ? r.emails.split("; ") : []))];
@@ -295,13 +431,11 @@
     csvBtn.addEventListener("click", () => exportCSV(getFilteredRows()));
 
     runBtn.addEventListener("click", async () => {
-      const apiKey = getActiveKey();
-      const { unique: handles, removed } = extractHandles(rawTextEl.value);
-      if (!apiKey) return alert("YouTube Data API v3 Key দাও।");
+      const raw = masterInput.value;
+      const apiKey = maybeExtractApiKeyFromBox();
+      const { unique: handles, removed } = extractHandles(raw);
+      if (!apiKey) return alert("আগে API Key বক্সে পেস্ট করে 'Set Key from Box' চাপো।");
       if (!handles.length) return alert("কোনো @handle পাওয়া যায়নি।");
-
-      localStorage.setItem(STORAGE_KEY, apiKey);
-      keyRow.classList.add("hidden");
 
       isRunning = true;
       isPaused = false;
@@ -320,16 +454,16 @@
           await waitIfPaused();
           const current = idx++;
           const handle = handles[current];
-          statusEl.textContent = `Checking ${current + 1}/${handles.length} (${handle}) | Duplicates removed: ${removed}`;
+          statusEl.textContent = `Checking ${current + 1}/${handles.length} (${handle}) | Dupes removed: ${removed}`;
           try {
-            const ch = await fetchChannel(handle, apiKey);
+            const ch = await fetchChannel({ type: "handle", value: handle }, apiKey);
             if (!ch) {
               allRows[current] = { title: "Not found", handle, subsText: "-", subsNum: 0, emails: "", links: "", lastDate: "-", daysAgo: null, medGap: null, vpm: 0, consistency: "Low", cls: "low", isError: true };
             } else {
               const desc = ch.snippet?.description || "";
               const uploadsId = ch.contentDetails?.relatedPlaylists?.uploads;
               const { dates, videoEmails, videoLinks } = uploadsId ? await fetchVideos(uploadsId, apiKey) : { dates: [], videoEmails: [], videoLinks: [] };
-              const emails = [...new Set([...extractEmails(desc), ...videoEmails])];
+              const emails = [...new Set([...extractEmails(desc), ...videoEmails, ...extractEmails(raw)])];
               const links = [...new Set([...extractLinks(desc), ...videoLinks])];
               const c = calcConsistency(dates);
               const hidden = ch.statistics?.hiddenSubscriberCount;
@@ -366,7 +500,7 @@
       const hasData = allRows.length > 0;
       csvBtn.disabled = copyEmailsBtn.disabled = copyAboutBtn.disabled = !hasData;
       const emailCount = allRows.filter(r => r.emails).length;
-      statusEl.textContent = `সম্পন্ন: ${allRows.length} চ্যানেল (Duplicates removed: ${removed}, Email found: ${emailCount})।`;
+      statusEl.textContent = `সম্পন্ন: ${allRows.length} চ্যানেল (Dupes removed: ${removed}, Email found: ${emailCount})।`;
     });
   </script>
 </body>
